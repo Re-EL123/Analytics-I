@@ -1,0 +1,2845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics I — by Re-EL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+/*═══════════════════════════════════════════════
+  DESIGN TOKENS
+═══════════════════════════════════════════════*/
+:root {
+  --primary-yellow: #FFD700;
+  --primary-navy: #001F3F;
+  --navy-light: #003366;
+  --navy-dark: #000A1F;
+  --ios-blue: #0A84FF;
+  --ios-green: #34C759;
+  --accent-success: #10B981;
+  --accent-red: #FF453A;
+  --bg-glass: rgba(255,255,255,0.08);
+  --bg-glass-light: rgba(255,255,255,0.75);
+  --bg-navy-glass: rgba(0,31,63,0.85);
+  --text-primary: #EAEAEA;
+  --text-secondary: #8899AA;
+  --text-dark: #001F3F;
+  --shadow-glow: 0 0 30px rgba(255,215,0,0.3);
+  --shadow-card: 0 8px 32px rgba(0,0,0,0.3);
+  --shadow-card-hover: 0 20px 60px rgba(0,0,0,0.5);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --radius-pill: 50px;
+  --sidebar-w: 240px;
+  --sidebar-collapsed: 64px;
+  --transition: 300ms cubic-bezier(0.4,0,0.2,1);
+  --transition-slow: 600ms cubic-bezier(0.4,0,0.2,1);
+  --font-heading: 'Poppins', sans-serif;
+  --font-body: 'Inter', sans-serif;
+}
+
+/*═══════════════════════════════════════════════
+  RESET & BASE
+═══════════════════════════════════════════════*/
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--navy-dark);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--ios-blue); text-decoration: none; }
+button { font-family: var(--font-body); cursor: pointer; border: none; outline: none; }
+input, select, textarea { font-family: var(--font-body); }
+:focus-visible { outline: 2px solid var(--primary-yellow); outline-offset: 2px; }
+
+/*═══════════════════════════════════════════════
+  SCROLLBAR
+═══════════════════════════════════════════════*/
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--navy-dark); }
+::-webkit-scrollbar-thumb { background: var(--navy-light); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary-yellow); }
+
+/*═══════════════════════════════════════════════
+  ANIMATIONS
+═══════════════════════════════════════════════*/
+@keyframes fadeInUp {
+  from { opacity:0; transform:translateY(40px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity:0; }
+  to { opacity:1; }
+}
+@keyframes slideInRight {
+  from { transform:translateX(100%); opacity:0; }
+  to { transform:translateX(0); opacity:1; }
+}
+@keyframes slideInLeft {
+  from { transform:translateX(-100%); opacity:0; }
+  to { transform:translateX(0); opacity:1; }
+}
+@keyframes scaleIn {
+  from { transform:scale(0.8); opacity:0; }
+  to { transform:scale(1); opacity:1; }
+}
+@keyframes pulse {
+  0%, 100% { opacity:1; transform:scale(1); }
+  50% { opacity:0.5; transform:scale(1.5); }
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(255,215,0,0.3); }
+  50% { box-shadow: 0 0 30px rgba(255,215,0,0.6), 0 0 60px rgba(255,215,0,0.2); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes borderGlow {
+  0%, 100% { border-color: rgba(255,215,0,0.2); }
+  50% { border-color: rgba(255,215,0,0.6); }
+}
+@keyframes typewriter {
+  from { width: 0; }
+  to { width: 100%; }
+}
+@keyframes blink {
+  50% { border-color: transparent; }
+}
+@keyframes ripple {
+  to { transform: scale(4); opacity: 0; }
+}
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroParticle {
+  0% { transform: translateY(0) rotate(0deg); opacity:1; }
+  100% { transform: translateY(-100vh) rotate(720deg); opacity:0; }
+}
+@keyframes scanline {
+  0% { top: -10%; }
+  100% { top: 110%; }
+}
+@keyframes matrixRain {
+  0% { transform: translateY(-100%); opacity: 1; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+@keyframes electricBorder {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-in { animation: fadeInUp 0.6s var(--transition) both; }
+.animate-fade { animation: fadeIn 0.4s ease both; }
+.animate-scale { animation: scaleIn 0.5s var(--transition) both; }
+.animate-slide-r { animation: slideInRight 0.5s var(--transition) both; }
+
+.stagger-1 { animation-delay: 0.05s; }
+.stagger-2 { animation-delay: 0.1s; }
+.stagger-3 { animation-delay: 0.15s; }
+.stagger-4 { animation-delay: 0.2s; }
+.stagger-5 { animation-delay: 0.25s; }
+.stagger-6 { animation-delay: 0.3s; }
+.stagger-7 { animation-delay: 0.35s; }
+.stagger-8 { animation-delay: 0.4s; }
+
+/*═══════════════════════════════════════════════
+  SKELETON LOADER
+═══════════════════════════════════════════════*/
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.05) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-sm);
+}
+.skeleton-text { height: 14px; margin-bottom: 8px; width: 80%; }
+.skeleton-title { height: 24px; margin-bottom: 12px; width: 60%; }
+.skeleton-card {
+  height: 160px;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+.skeleton-chart { height: 300px; border-radius: var(--radius); }
+
+/*═══════════════════════════════════════════════
+  GLASSMORPHISM CARDS
+═══════════════════════════════════════════════*/
+.glass-card {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius);
+  padding: 2rem;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+.glass-card:hover::before { left: 100%; }
+.glass-card:hover {
+  transform: translateY(-8px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: rgba(255,215,0,0.3);
+}
+
+/*═══════════════════════════════════════════════
+  BUTTONS
+═══════════════════════════════════════════════*/
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 28px;
+  border-radius: var(--radius-pill);
+  font-weight: 600; font-size: 0.9rem;
+  transition: all var(--transition);
+  position: relative; overflow: hidden;
+}
+.btn .ripple-effect {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.3);
+  transform: scale(0);
+  animation: ripple 0.6s linear;
+  pointer-events: none;
+}
+.btn-primary {
+  background: var(--primary-yellow);
+  color: var(--primary-navy);
+  font-weight: 700;
+}
+.btn-primary:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: var(--shadow-glow);
+}
+.btn-primary:active { transform: translateY(-1px) scale(0.98); }
+.btn-secondary {
+  background: transparent;
+  color: var(--primary-yellow);
+  border: 2px solid var(--primary-yellow);
+}
+.btn-secondary:hover {
+  background: rgba(255,215,0,0.1);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-glow);
+}
+.btn-ghost {
+  background: rgba(255,255,255,0.05);
+  color: var(--text-primary);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.btn-ghost:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,215,0,0.3);
+  transform: translateY(-2px);
+}
+.btn-sm { padding: 8px 16px; font-size: 0.8rem; }
+.btn-icon {
+  width: 40px; height: 40px;
+  padding: 0; display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; background: rgba(255,255,255,0.05);
+  color: var(--text-secondary); border: 1px solid rgba(255,255,255,0.1);
+  transition: all var(--transition);
+}
+.btn-icon:hover {
+  background: rgba(255,215,0,0.1); color: var(--primary-yellow);
+  border-color: rgba(255,215,0,0.3);
+}
+
+/*═══════════════════════════════════════════════
+  INPUTS
+═══════════════════════════════════════════════*/
+.input-group { position: relative; margin-bottom: 1.5rem; }
+.input-group label {
+  display: block; font-size: 0.8rem; font-weight: 600;
+  color: var(--text-secondary); margin-bottom: 8px;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.input-field {
+  width: 100%; padding: 14px 16px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: all var(--transition);
+}
+.input-field:focus {
+  border-color: var(--primary-yellow);
+  box-shadow: 0 0 0 3px rgba(255,215,0,0.15);
+  background: rgba(255,255,255,0.08);
+}
+.input-field::placeholder { color: rgba(255,255,255,0.3); }
+
+/*═══════════════════════════════════════════════
+  LAYOUT
+═══════════════════════════════════════════════*/
+#app { min-height: 100vh; }
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* SIDEBAR */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--primary-navy);
+  border-right: 1px solid rgba(255,255,255,0.08);
+  display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; bottom: 0;
+  z-index: 100;
+  transition: width 250ms ease-in-out;
+  overflow: hidden;
+}
+.sidebar.collapsed { width: var(--sidebar-collapsed); }
+.sidebar-header {
+  padding: 1.5rem;
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  min-height: 72px;
+}
+.sidebar-logo {
+  font-family: var(--font-heading);
+  font-weight: 800; font-size: 1.4rem;
+  color: var(--primary-yellow);
+  white-space: nowrap;
+}
+.sidebar-logo span { color: var(--text-primary); }
+.sidebar.collapsed .sidebar-logo-text { display: none; }
+.sidebar-nav { flex: 1; padding: 1rem 0.75rem; display: flex; flex-direction: column; gap: 4px; }
+.sidebar-nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-weight: 500; font-size: 0.9rem;
+  transition: all var(--transition);
+  white-space: nowrap;
+  position: relative; overflow: hidden;
+}
+.sidebar-nav-item::after {
+  content: '';
+  position: absolute; left: 0; top: 50%;
+  width: 3px; height: 0;
+  background: var(--primary-yellow);
+  border-radius: 0 3px 3px 0;
+  transition: all var(--transition);
+  transform: translateY(-50%);
+}
+.sidebar-nav-item:hover {
+  background: rgba(255,215,0,0.08);
+  color: var(--primary-yellow);
+}
+.sidebar-nav-item:hover::after { height: 60%; }
+.sidebar-nav-item.active {
+  background: rgba(255,215,0,0.12);
+  color: var(--primary-yellow);
+  font-weight: 600;
+}
+.sidebar-nav-item.active::after { height: 60%; }
+.sidebar-nav-item i { flex-shrink: 0; width: 20px; height: 20px; }
+.sidebar-nav-item .nav-badge {
+  margin-left: auto;
+  background: var(--accent-red);
+  color: #fff; font-size: 0.7rem;
+  padding: 2px 8px; border-radius: 50px;
+  font-weight: 700;
+}
+.sidebar-footer {
+  padding: 1rem 0.75rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-toggle {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; border-radius: var(--radius-sm);
+  background: none; color: var(--text-secondary);
+  font-size: 0.85rem; transition: all var(--transition);
+}
+.sidebar-toggle:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+
+/* MAIN CONTENT */
+.main-content {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  transition: margin-left 250ms ease-in-out;
+  min-height: 100vh;
+}
+.sidebar.collapsed ~ .main-content { margin-left: var(--sidebar-collapsed); }
+
+/* TOPBAR */
+.topbar {
+  height: 72px;
+  padding: 0 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  background: rgba(0,10,31,0.8);
+  backdrop-filter: blur(20px);
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.topbar-title {
+  font-family: var(--font-heading);
+  font-weight: 700; font-size: 1.3rem;
+}
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.property-selector {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.property-selector:hover {
+  border-color: rgba(255,215,0,0.3);
+  background: rgba(255,215,0,0.05);
+}
+.property-dot {
+  width: 8px; height: 8px;
+  background: var(--ios-green);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+/* PAGE CONTAINER */
+.page-container {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.page-enter {
+  animation: fadeInUp var(--transition-slow) both;
+}
+
+/* DATE RANGE PICKER */
+.date-picker-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+.date-btn {
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(255,255,255,0.05);
+  color: var(--text-secondary);
+  font-size: 0.8rem; font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.08);
+  transition: all var(--transition);
+}
+.date-btn:hover { border-color: rgba(255,215,0,0.3); color: var(--primary-yellow); }
+.date-btn.active {
+  background: rgba(255,215,0,0.15);
+  color: var(--primary-yellow);
+  border-color: rgba(255,215,0,0.4);
+}
+
+/*═══════════════════════════════════════════════
+  KPI / METRIC CARDS
+═══════════════════════════════════════════════*/
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+.metric-card {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  position: relative; overflow: hidden;
+  transition: all var(--transition);
+}
+.metric-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary-yellow), transparent);
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+.metric-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(255,215,0,0.2);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+}
+.metric-card:hover::before { opacity: 1; }
+.metric-card-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 1rem;
+}
+.metric-card-icon {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,215,0,0.1);
+  border-radius: 12px;
+  color: var(--primary-yellow);
+}
+.metric-card-delta {
+  font-size: 0.75rem; font-weight: 700;
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px 8px; border-radius: 50px;
+}
+.metric-card-delta.up {
+  background: rgba(16,185,129,0.15);
+  color: var(--accent-success);
+}
+.metric-card-delta.down {
+  background: rgba(255,69,58,0.15);
+  color: var(--accent-red);
+}
+.metric-card-value {
+  font-size: 2rem; font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.metric-card-label {
+  font-size: 0.8rem; color: var(--text-secondary);
+  font-weight: 500;
+}
+.metric-sparkline {
+  margin-top: 1rem;
+  height: 40px;
+}
+
+/* REALTIME PULSE */
+.realtime-card {
+  border: 1px solid rgba(52,199,89,0.3);
+  background: rgba(52,199,89,0.05);
+}
+.realtime-card:hover {
+  border-color: rgba(52,199,89,0.5);
+  box-shadow: 0 12px 40px rgba(52,199,89,0.15);
+}
+.realtime-dot {
+  width: 10px; height: 10px;
+  background: var(--ios-green);
+  border-radius: 50%;
+  display: inline-block;
+  animation: pulse 2s infinite;
+  margin-right: 8px;
+}
+
+/*═══════════════════════════════════════════════
+  CHARTS
+═══════════════════════════════════════════════*/
+.chart-container {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  transition: all var(--transition);
+  position: relative;
+}
+.chart-container:hover {
+  border-color: rgba(255,215,0,0.15);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.chart-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 1.5rem;
+}
+.chart-title {
+  font-family: var(--font-heading);
+  font-weight: 600; font-size: 1rem;
+  color: var(--text-primary);
+}
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+.chart-canvas-wrap {
+  position: relative;
+  height: 280px;
+}
+.chart-canvas-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/*═══════════════════════════════════════════════
+  DATA TABLE
+═══════════════════════════════════════════════*/
+.data-table-wrap {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: all var(--transition);
+}
+.data-table-wrap:hover {
+  border-color: rgba(255,215,0,0.15);
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.data-table thead { background: rgba(0,31,63,0.5); }
+.data-table th {
+  padding: 14px 16px;
+  font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-secondary);
+  text-align: left;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.data-table td {
+  padding: 14px 16px;
+  font-size: 0.875rem;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: all var(--transition);
+}
+.data-table tbody tr {
+  transition: all var(--transition);
+}
+.data-table tbody tr:hover {
+  background: rgba(255,215,0,0.04);
+}
+.data-table tbody tr:hover td { color: var(--primary-yellow); }
+.table-bar {
+  height: 6px;
+  background: rgba(255,215,0,0.15);
+  border-radius: 3px;
+  overflow: hidden;
+  min-width: 60px;
+}
+.table-bar-fill {
+  height: 100%;
+  background: var(--primary-yellow);
+  border-radius: 3px;
+  transition: width 1s ease;
+}
+
+/*═══════════════════════════════════════════════
+  VITALS GAUGE
+═══════════════════════════════════════════════*/
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+.vital-gauge-card {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  text-align: center;
+  transition: all var(--transition);
+}
+.vital-gauge-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(255,215,0,0.2);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+}
+.gauge-svg { width: 120px; height: 120px; margin: 0 auto 1rem; }
+.gauge-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 8; }
+.gauge-fill { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1.5s ease; }
+.gauge-text {
+  font-family: var(--font-body);
+  font-weight: 800; font-size: 1.5rem;
+  fill: var(--text-primary);
+}
+.gauge-label {
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  fill: var(--text-secondary);
+  text-transform: uppercase;
+}
+.vital-rating {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 50px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.vital-good { background: rgba(52,199,89,0.15); color: var(--ios-green); }
+.vital-mid { background: rgba(255,215,0,0.15); color: var(--primary-yellow); }
+.vital-poor { background: rgba(255,69,58,0.15); color: var(--accent-red); }
+
+/*═══════════════════════════════════════════════
+  LEADS TABLE
+═══════════════════════════════════════════════*/
+.lead-new-highlight {
+  animation: borderGlow 3s ease;
+  background: rgba(255,215,0,0.05) !important;
+}
+
+/* DRAWER */
+.drawer-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 200;
+  opacity: 0;
+  transition: opacity var(--transition);
+  pointer-events: none;
+}
+.drawer-overlay.open { opacity: 1; pointer-events: all; }
+.drawer-panel {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: 440px; max-width: 90vw;
+  background: var(--primary-navy);
+  border-left: 1px solid rgba(255,255,255,0.1);
+  z-index: 201;
+  transform: translateX(100%);
+  transition: transform var(--transition);
+  overflow-y: auto;
+  padding: 2rem;
+}
+.drawer-panel.open { transform: translateX(0); }
+.drawer-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+/*═══════════════════════════════════════════════
+  CHART BUILDER
+═══════════════════════════════════════════════*/
+.builder-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 1.5rem;
+}
+.builder-config {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+.builder-preview {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+
+.config-section { margin-bottom: 1.5rem; }
+.config-section-title {
+  font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+.chart-type-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.chart-type-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.75rem; font-weight: 600;
+  transition: all var(--transition);
+}
+.chart-type-btn:hover {
+  border-color: rgba(255,215,0,0.3);
+  color: var(--primary-yellow);
+}
+.chart-type-btn.active {
+  background: rgba(255,215,0,0.1);
+  border-color: var(--primary-yellow);
+  color: var(--primary-yellow);
+}
+
+.export-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 1rem 1.5rem;
+  background: rgba(0,31,63,0.9);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.08);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+/*═══════════════════════════════════════════════
+  SETTINGS PAGE
+═══════════════════════════════════════════════*/
+.settings-grid {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 2rem;
+}
+.settings-nav {
+  display: flex; flex-direction: column; gap: 4px;
+}
+.settings-nav-item {
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.settings-nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+.settings-nav-item.active {
+  background: rgba(255,215,0,0.1);
+  color: var(--primary-yellow);
+  font-weight: 600;
+}
+.settings-panel {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 2rem;
+}
+
+/* SNIPPET BLOCK */
+.snippet-block {
+  background: var(--navy-dark);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-sm);
+  padding: 1.5rem;
+  position: relative;
+  overflow-x: auto;
+}
+.snippet-block code {
+  font-family: 'Courier New', monospace;
+  font-size: 0.82rem;
+  color: #00FF9C;
+  white-space: pre;
+  line-height: 1.6;
+}
+.snippet-copy-btn {
+  position: absolute; top: 12px; right: 12px;
+  padding: 6px 14px;
+  background: rgba(255,215,0,0.15);
+  color: var(--primary-yellow);
+  border-radius: 8px;
+  font-size: 0.75rem; font-weight: 600;
+  transition: all var(--transition);
+}
+.snippet-copy-btn:hover { background: var(--primary-yellow); color: var(--primary-navy); }
+
+/*═══════════════════════════════════════════════
+  TOAST NOTIFICATIONS
+═══════════════════════════════════════════════*/
+.toast-container {
+  position: fixed; top: 20px; right: 20px;
+  z-index: 9999;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 20px;
+  background: var(--primary-navy);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  animation: slideInRight 0.4s ease both;
+  min-width: 300px;
+  font-size: 0.875rem;
+}
+.toast.success { border-left: 3px solid var(--ios-green); }
+.toast.error { border-left: 3px solid var(--accent-red); }
+.toast.info { border-left: 3px solid var(--ios-blue); }
+.toast-dismiss {
+  margin-left: auto;
+  background: none; color: var(--text-secondary);
+  padding: 4px;
+}
+
+/*═══════════════════════════════════════════════
+  LANDING PAGE
+═══════════════════════════════════════════════*/
+.landing-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, var(--navy-dark) 0%, var(--primary-navy) 50%, var(--navy-dark) 100%);
+  position: relative; overflow: hidden;
+}
+.landing-particles {
+  position: absolute; inset: 0;
+  pointer-events: none; overflow: hidden;
+}
+.particle {
+  position: absolute;
+  width: 4px; height: 4px;
+  background: var(--primary-yellow);
+  border-radius: 50%;
+  opacity: 0.3;
+  animation: heroParticle linear infinite;
+}
+.landing-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.5rem 4rem;
+  position: relative; z-index: 10;
+}
+.landing-brand {
+  font-family: var(--font-heading);
+  font-weight: 800; font-size: 1.6rem;
+  color: var(--primary-yellow);
+}
+.landing-brand span { color: #fff; }
+.landing-nav-links { display: flex; align-items: center; gap: 32px; }
+.landing-nav-links a {
+  color: var(--text-secondary); font-weight: 500; font-size: 0.9rem;
+  transition: color var(--transition);
+}
+.landing-nav-links a:hover { color: var(--primary-yellow); }
+.landing-hero {
+  text-align: center;
+  padding: 6rem 2rem 4rem;
+  position: relative; z-index: 10;
+  max-width: 900px; margin: 0 auto;
+}
+.landing-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 20px;
+  background: rgba(255,215,0,0.1);
+  border: 1px solid rgba(255,215,0,0.2);
+  border-radius: 50px;
+  font-size: 0.8rem; font-weight: 600;
+  color: var(--primary-yellow);
+  margin-bottom: 2rem;
+  animation: fadeInUp 0.6s ease both;
+}
+.landing-hero h1 {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+  animation: fadeInUp 0.8s ease 0.1s both;
+}
+.landing-hero h1 .yellow { color: var(--primary-yellow); }
+.landing-hero p {
+  font-size: 1.15rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 640px; margin: 0 auto 2.5rem;
+  animation: fadeInUp 0.8s ease 0.2s both;
+}
+.landing-cta-row {
+  display: flex; align-items: center; justify-content: center; gap: 16px;
+  animation: fadeInUp 0.8s ease 0.3s both;
+}
+.landing-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  padding: 4rem;
+  max-width: 1200px; margin: 0 auto;
+}
+.landing-feature-card {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 2rem;
+  transition: all var(--transition);
+}
+.landing-feature-card:hover {
+  transform: translateY(-8px);
+  border-color: rgba(255,215,0,0.3);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.feature-icon {
+  width: 48px; height: 48px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,215,0,0.1);
+  border-radius: 14px;
+  color: var(--primary-yellow);
+  margin-bottom: 1.25rem;
+}
+.landing-feature-card h3 {
+  font-family: var(--font-heading);
+  font-weight: 700; font-size: 1.1rem;
+  margin-bottom: 0.75rem;
+}
+.landing-feature-card p {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.landing-stats {
+  display: flex; justify-content: center; gap: 4rem;
+  padding: 4rem 2rem;
+}
+.landing-stat { text-align: center; }
+.landing-stat-value {
+  font-family: var(--font-heading);
+  font-weight: 800; font-size: 2.5rem;
+  color: var(--primary-yellow);
+}
+.landing-stat-label {
+  font-size: 0.85rem; color: var(--text-secondary);
+  margin-top: 4px;
+}
+.landing-footer {
+  text-align: center;
+  padding: 3rem;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+/*═══════════════════════════════════════════════
+  AUTH PAGE
+═══════════════════════════════════════════════*/
+.auth-page {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--navy-dark), var(--primary-navy));
+  padding: 2rem;
+}
+.auth-card {
+  width: 100%; max-width: 440px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(30px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius);
+  padding: 3rem;
+  animation: scaleIn 0.5s ease both;
+}
+.auth-logo {
+  text-align: center; margin-bottom: 2rem;
+}
+.auth-divider {
+  display: flex; align-items: center; gap: 16px;
+  margin: 1.5rem 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+.auth-divider::before, .auth-divider::after {
+  content: ''; flex: 1; height: 1px;
+  background: rgba(255,255,255,0.1);
+}
+.oauth-btn {
+  width: 100%; padding: 12px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-weight: 500; font-size: 0.9rem;
+  margin-bottom: 10px;
+  transition: all var(--transition);
+}
+.oauth-btn:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,215,0,0.3);
+  transform: translateY(-2px);
+}
+
+/*═══════════════════════════════════════════════
+  ONBOARDING
+═══════════════════════════════════════════════*/
+.onboarding-page {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--navy-dark), var(--primary-navy));
+  padding: 2rem;
+}
+.onboarding-card {
+  width: 100%; max-width: 600px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(30px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius);
+  padding: 3rem;
+  animation: scaleIn 0.5s ease both;
+}
+.progress-steps {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; margin-bottom: 2.5rem;
+}
+.progress-step {
+  display: flex; align-items: center; gap: 8px;
+}
+.step-dot {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; font-weight: 700;
+  border: 2px solid rgba(255,255,255,0.15);
+  color: var(--text-secondary);
+  transition: all var(--transition);
+}
+.step-dot.active {
+  border-color: var(--primary-yellow);
+  background: rgba(255,215,0,0.15);
+  color: var(--primary-yellow);
+}
+.step-dot.done {
+  border-color: var(--ios-green);
+  background: rgba(52,199,89,0.15);
+  color: var(--ios-green);
+}
+.step-line {
+  width: 40px; height: 2px;
+  background: rgba(255,255,255,0.1);
+}
+.step-line.done { background: var(--ios-green); }
+
+/*═══════════════════════════════════════════════
+  GEOGRAPHIC MAP
+═══════════════════════════════════════════════*/
+.geo-section {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+.geo-map-container {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  min-height: 300px;
+  display: flex; align-items: center; justify-content: center;
+}
+.geo-list {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+.geo-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: all var(--transition);
+}
+.geo-item:hover { padding-left: 8px; }
+.geo-item-left { display: flex; align-items: center; gap: 10px; }
+.geo-flag { font-size: 1.2rem; }
+.geo-country { font-size: 0.875rem; font-weight: 500; }
+.geo-count { font-size: 0.875rem; font-weight: 700; color: var(--primary-yellow); }
+
+/*═══════════════════════════════════════════════
+  RESPONSIVE
+═══════════════════════════════════════════════*/
+@media (max-width: 1024px) {
+  .sidebar { width: var(--sidebar-collapsed); }
+  .sidebar .sidebar-logo-text, .sidebar .nav-text, .sidebar .nav-badge { display: none; }
+  .main-content { margin-left: var(--sidebar-collapsed) !important; }
+  .builder-layout { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .geo-section { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%; height: auto;
+    position: fixed; bottom: 0; top: auto; left: 0; right: 0;
+    flex-direction: row; border-right: none;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    z-index: 100;
+  }
+  .sidebar-header, .sidebar-footer { display: none; }
+  .sidebar-nav {
+    flex-direction: row; padding: 0.5rem;
+    justify-content: space-around; width: 100%;
+  }
+  .sidebar-nav-item { flex-direction: column; gap: 4px; padding: 8px; font-size: 0.65rem; }
+  .sidebar-nav-item::after { display: none; }
+  .sidebar .nav-text { display: block !important; font-size: 0.6rem; }
+  .sidebar .nav-badge { display: none !important; }
+  .main-content { margin-left: 0 !important; margin-bottom: 70px; }
+  .topbar { padding: 0 1rem; }
+  .page-container { padding: 1rem; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .chart-grid { grid-template-columns: 1fr; }
+  .landing-nav { padding: 1rem 1.5rem; }
+  .landing-hero { padding: 3rem 1.5rem 2rem; }
+  .landing-features { padding: 2rem 1rem; }
+  .landing-stats { gap: 2rem; flex-wrap: wrap; }
+  .landing-cta-row { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast-container" id="toast-container"></div>
+<div class="drawer-overlay" id="drawer-overlay"></div>
+<div class="drawer-panel" id="drawer-panel"></div>
+
+<script>
+/*═══════════════════════════════════════════════
+  SUPABASE CLIENT
+═══════════════════════════════════════════════*/
+const SUPABASE_URL = 'https://ngjzipmjbvkvgcsgrgpl.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5nanppcG1qYnZrdmdjc2dyZ3BsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE2MzI5MDksImV4cCI6MjA4NzIwODkwOX0.OnC4qOWVXbMa2uFj97VW0Xp8rlaolzhaRhZrJvUCgYA';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+/*═══════════════════════════════════════════════
+  STATE MANAGEMENT
+═══════════════════════════════════════════════*/
+const State = {
+  user: null,
+  currentPage: 'landing',
+  sidebarCollapsed: false,
+  dateRange: '30d',
+  selectedProperty: null,
+  properties: [],
+  drawerOpen: false,
+  chartInstances: {},
+};
+
+/*═══════════════════════════════════════════════
+  UTILITIES
+═══════════════════════════════════════════════*/
+const $ = (sel, ctx = document) => ctx.querySelector(sel);
+const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function fmt(n) {
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return n.toLocaleString();
+}
+function fmtDuration(s) {
+  const m = Math.floor(s/60), sec = Math.floor(s%60);
+  return `${m}:${sec.toString().padStart(2,'0')}`;
+}
+function fmtPct(n) { return (n > 0 ? '+' : '') + n.toFixed(1) + '%'; }
+function randomBetween(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+function createRipple(e, el) {
+  const r = document.createElement('span');
+  r.className = 'ripple-effect';
+  const rect = el.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  r.style.width = r.style.height = size + 'px';
+  r.style.left = (e.clientX - rect.left - size/2) + 'px';
+  r.style.top = (e.clientY - rect.top - size/2) + 'px';
+  el.appendChild(r);
+  r.addEventListener('animationend', () => r.remove());
+}
+
+/*═══════════════════════════════════════════════
+  TOAST SYSTEM
+═══════════════════════════════════════════════*/
+function showToast(message, type = 'info', duration = 4000) {
+  const c = $('#toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icons = { success: 'check-circle', error: 'alert-circle', info: 'info' };
+  t.innerHTML = `<i data-lucide="${icons[type] || 'info'}" style="width:18px;height:18px;color:${type==='success'?'var(--ios-green)':type==='error'?'var(--accent-red)':'var(--ios-blue)'}"></i>
+    <span>${message}</span>
+    <button class="toast-dismiss" onclick="this.parentElement.remove()"><i data-lucide="x" style="width:14px;height:14px"></i></button>`;
+  c.appendChild(t);
+  lucide.createIcons({ attrs: { class: '' } });
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(100%)'; setTimeout(() => t.remove(), 300); }, duration);
+}
+
+/*═══════════════════════════════════════════════
+  DRAWER SYSTEM
+═══════════════════════════════════════════════*/
+function openDrawer(title, content) {
+  const overlay = $('#drawer-overlay');
+  const panel = $('#drawer-panel');
+  panel.innerHTML = `<div class="drawer-header">
+    <h3 style="font-family:var(--font-heading);font-weight:700;font-size:1.1rem">${title}</h3>
+    <button class="btn-icon" onclick="closeDrawer()"><i data-lucide="x" style="width:18px;height:18px"></i></button>
+  </div>${content}`;
+  overlay.classList.add('open');
+  panel.classList.add('open');
+  lucide.createIcons({ attrs: { class: '' } });
+  overlay.onclick = closeDrawer;
+}
+function closeDrawer() {
+  $('#drawer-overlay').classList.remove('open');
+  $('#drawer-panel').classList.remove('open');
+}
+
+/*═══════════════════════════════════════════════
+  DEMO DATA GENERATORS
+═══════════════════════════════════════════════*/
+function generateTimeseriesData(days = 30, base = 1000) {
+  const labels = [], data = [];
+  const now = new Date();
+  for (let i = days; i >= 0; i--) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    labels.push(d.toLocaleDateString('en', { month: 'short', day: 'numeric' }));
+    data.push(Math.max(0, base + randomBetween(-base*0.3, base*0.3) + Math.sin(i/3)*base*0.2));
+  }
+  return { labels, data };
+}
+
+function generateSparkline(len = 12) {
+  return Array.from({ length: len }, () => randomBetween(20, 100));
+}
+
+const DEMO = {
+  pageviews: 847293,
+  pvDelta: 12.4,
+  visitors: 234891,
+  visDelta: 8.7,
+  sessions: 312456,
+  sesDelta: 5.2,
+  avgDuration: 187,
+  durDelta: -2.1,
+  bounceRate: 34.2,
+  bounceDelta: -3.8,
+  activeNow: 247,
+  topPages: [
+    { path: '/', views: 234123, uniques: 189234, pct: 27.6 },
+    { path: '/products', views: 156789, uniques: 134567, pct: 18.5 },
+    { path: '/pricing', views: 98456, uniques: 87654, pct: 11.6 },
+    { path: '/blog', views: 87654, uniques: 76543, pct: 10.3 },
+    { path: '/about', views: 65432, uniques: 56789, pct: 7.7 },
+    { path: '/docs', views: 54321, uniques: 45678, pct: 6.4 },
+    { path: '/contact', views: 43210, uniques: 34567, pct: 5.1 },
+    { path: '/blog/analytics-guide', views: 32100, uniques: 28900, pct: 3.8 },
+    { path: '/features', views: 28700, uniques: 24500, pct: 3.4 },
+    { path: '/login', views: 21300, uniques: 19800, pct: 2.5 },
+  ],
+  referrers: [
+    { source: 'google.com', count: 234567 },
+    { source: 'twitter.com', count: 87654 },
+    { source: 'linkedin.com', count: 65432 },
+    { source: 'github.com', count: 54321 },
+    { source: 'reddit.com', count: 43210 },
+    { source: 'producthunt.com', count: 32109 },
+    { source: 'direct', count: 198765 },
+  ],
+  devices: [
+    { type: 'Desktop', pct: 62 },
+    { type: 'Mobile', pct: 31 },
+    { type: 'Tablet', pct: 7 },
+  ],
+  browsers: [
+    { name: 'Chrome', pct: 64 },
+    { name: 'Safari', pct: 19 },
+    { name: 'Firefox', pct: 9 },
+    { name: 'Edge', pct: 6 },
+    { name: 'Other', pct: 2 },
+  ],
+  countries: [
+    { code: '🇺🇸', name: 'United States', count: 156789 },
+    { code: '🇬🇧', name: 'United Kingdom', count: 87654 },
+    { code: '🇩🇪', name: 'Germany', count: 65432 },
+    { code: '🇫🇷', name: 'France', count: 43210 },
+    { code: '🇨🇦', name: 'Canada', count: 38765 },
+    { code: '🇯🇵', name: 'Japan', count: 32109 },
+    { code: '🇦🇺', name: 'Australia', count: 28765 },
+    { code: '🇧🇷', name: 'Brazil', count: 21098 },
+    { code: '🇮🇳', name: 'India', count: 19876 },
+    { code: '🇳🇱', name: 'Netherlands', count: 15432 },
+  ],
+  vitals: {
+    lcp: { value: 1850, unit: 'ms', rating: 'good' },
+    fid: { value: 45, unit: 'ms', rating: 'good' },
+    cls: { value: 0.08, unit: '', rating: 'good' },
+    ttfb: { value: 420, unit: 'ms', rating: 'good' },
+    fcp: { value: 1200, unit: 'ms', rating: 'good' },
+  },
+  leads: [
+    { org: 'Stripe Inc.', country: '🇺🇸', city: 'San Francisco', first: '2025-01-15', last: '2025-06-20', visits: 47, pages: ['/pricing', '/enterprise', '/docs'] },
+    { org: 'Spotify AB', country: '🇸🇪', city: 'Stockholm', first: '2025-02-10', last: '2025-06-19', visits: 34, pages: ['/products', '/features', '/pricing'] },
+    { org: 'Cloudflare Inc.', country: '🇺🇸', city: 'San Francisco', first: '2025-03-01', last: '2025-06-18', visits: 28, pages: ['/docs', '/api', '/pricing'] },
+    { org: 'Shopify Inc.', country: '🇨🇦', city: 'Ottawa', first: '2025-03-12', last: '2025-06-17', visits: 23, pages: ['/products', '/integrations'] },
+    { org: 'Notion Labs', country: '🇺🇸', city: 'New York', first: '2025-04-01', last: '2025-06-16', visits: 19, pages: ['/features', '/pricing'] },
+    { org: 'Linear B.V.', country: '🇺🇸', city: 'San Francisco', first: '2025-04-15', last: '2025-06-15', visits: 15, pages: ['/blog', '/changelog'] },
+    { org: 'Vercel Inc.', country: '🇺🇸', city: 'San Francisco', first: '2025-05-01', last: '2025-06-14', visits: 12, pages: ['/docs', '/pricing'] },
+    { org: 'BMW AG', country: '🇩🇪', city: 'Munich', first: '2025-05-10', last: '2025-06-13', visits: 9, pages: ['/enterprise'] },
+  ],
+  utm: [
+    { source: 'google', medium: 'cpc', campaign: 'spring-launch', count: 45678 },
+    { source: 'twitter', medium: 'social', campaign: 'product-hunt', count: 23456 },
+    { source: 'linkedin', medium: 'social', campaign: 'b2b-outreach', count: 18765 },
+    { source: 'newsletter', medium: 'email', campaign: 'weekly-digest', count: 12345 },
+  ],
+};
+
+/*═══════════════════════════════════════════════
+  CHART HELPERS
+═══════════════════════════════════════════════*/
+function destroyChart(id) {
+  if (State.chartInstances[id]) {
+    State.chartInstances[id].destroy();
+    delete State.chartInstances[id];
+  }
+}
+
+function createLineChart(canvasId, labels, data, label = 'Pageviews', color = '#FFD700') {
+  destroyChart(canvasId);
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+  gradient.addColorStop(0, color + '40');
+  gradient.addColorStop(1, color + '00');
+  State.chartInstances[canvasId] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label,
+        data,
+        borderColor: color,
+        backgroundColor: gradient,
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 6,
+        pointHoverBackgroundColor: color,
+        pointHoverBorderColor: '#fff',
+        pointHoverBorderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 1200, easing: 'easeOutQuart' },
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(0,31,63,0.95)',
+          titleColor: '#FFD700',
+          bodyColor: '#eee',
+          borderColor: 'rgba(255,215,0,0.3)',
+          borderWidth: 1,
+          cornerRadius: 10,
+          padding: 12,
+          displayColors: false,
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false },
+          ticks: { color: 'rgba(255,255,255,0.4)', font: { size: 11 }, maxTicksLimit: 8 },
+          border: { display: false }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false },
+          ticks: { color: 'rgba(255,255,255,0.4)', font: { size: 11 }, callback: v => fmt(v) },
+          border: { display: false }
+        }
+      }
+    }
+  });
+}
+
+function createBarChart(canvasId, labels, data, label = 'Count', color = '#FFD700', horizontal = false) {
+  destroyChart(canvasId);
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  State.chartInstances[canvasId] = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label,
+        data,
+        backgroundColor: color + 'CC',
+        borderColor: color,
+        borderWidth: 1,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      indexAxis: horizontal ? 'y' : 'x',
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 1000, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(0,31,63,0.95)',
+          titleColor: '#FFD700',
+          bodyColor: '#eee',
+          borderColor: 'rgba(255,215,0,0.3)',
+          borderWidth: 1,
+          cornerRadius: 10,
+          padding: 12,
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false }, ticks: { color: 'rgba(255,255,255,0.4)', font: { size: 11 } }, border: { display: false } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false }, ticks: { color: 'rgba(255,255,255,0.4)', font: { size: 11 }, callback: v => fmt(v) }, border: { display: false } }
+      }
+    }
+  });
+}
+
+function createDoughnutChart(canvasId, labels, data, colors) {
+  destroyChart(canvasId);
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  State.chartInstances[canvasId] = new Chart(canvas.getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: colors,
+        borderColor: 'rgba(0,10,31,0.8)',
+        borderWidth: 3,
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '68%',
+      animation: { animateRotate: true, duration: 1200, easing: 'easeOutQuart' },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: 'rgba(255,255,255,0.6)',
+            padding: 16,
+            font: { size: 12, family: 'Inter' },
+            usePointStyle: true,
+            pointStyleWidth: 10,
+          }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(0,31,63,0.95)',
+          titleColor: '#FFD700',
+          bodyColor: '#eee',
+          borderColor: 'rgba(255,215,0,0.3)',
+          borderWidth: 1,
+          cornerRadius: 10,
+          padding: 12,
+        }
+      }
+    }
+  });
+}
+
+/*═══════════════════════════════════════════════
+  SPARKLINE (mini canvas)
+═══════════════════════════════════════════════*/
+function drawSparkline(canvasId, data, color = '#FFD700') {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.offsetWidth * 2;
+  const h = canvas.height = canvas.offsetHeight * 2;
+  ctx.scale(2, 2);
+  const dw = canvas.offsetWidth, dh = canvas.offsetHeight;
+  const max = Math.max(...data), min = Math.min(...data);
+  const range = max - min || 1;
+  const stepX = dw / (data.length - 1);
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = i * stepX;
+    const y = dh - ((v - min) / range) * (dh - 4) - 2;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  // gradient fill
+  const grad = ctx.createLinearGradient(0, 0, 0, dh);
+  grad.addColorStop(0, color + '30');
+  grad.addColorStop(1, color + '00');
+  ctx.lineTo(dw, dh);
+  ctx.lineTo(0, dh);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+}
+
+/*═══════════════════════════════════════════════
+  VITALS GAUGE SVG
+═══════════════════════════════════════════════*/
+function createGaugeSVG(value, max, label, unit, rating) {
+  const pct = Math.min(value / max, 1);
+  const circumference = 2 * Math.PI * 50;
+  const offset = circumference * (1 - pct * 0.75);
+  const colors = { good: '#34C759', mid: '#FFD700', poor: '#FF453A' };
+  const color = colors[rating] || colors.good;
+  const ratingLabels = { good: 'Good', mid: 'Needs Work', poor: 'Poor' };
+  const ratingClass = rating === 'good' ? 'vital-good' : rating === 'mid' ? 'vital-mid' : 'vital-poor';
+  return `
+    <svg class="gauge-svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="50" class="gauge-bg" stroke-dasharray="${circumference}" transform="rotate(-225 60 60)" stroke-dashoffset="${circumference * 0.25}"/>
+      <circle cx="60" cy="60" r="50" class="gauge-fill" stroke="${color}" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" transform="rotate(-225 60 60)" style="filter: drop-shadow(0 0 6px ${color}60)"/>
+      <text x="60" y="56" text-anchor="middle" class="gauge-text">${unit ? value : value.toFixed(2)}</text>
+      <text x="60" y="72" text-anchor="middle" class="gauge-label">${unit || 'score'}</text>
+    </svg>
+    <div style="font-weight:600;font-size:0.9rem;margin-bottom:8px">${label}</div>
+    <span class="vital-rating ${ratingClass}">${ratingLabels[rating]}</span>`;
+}
+
+/*═══════════════════════════════════════════════
+  ROUTER
+═══════════════════════════════════════════════*/
+function navigate(page) {
+  State.currentPage = page;
+  Object.values(State.chartInstances).forEach(c => c.destroy());
+  State.chartInstances = {};
+  render();
+}
+
+/*═══════════════════════════════════════════════
+  RENDER ENGINE
+═══════════════════════════════════════════════*/
+function render() {
+  const app = $('#app');
+  const page = State.currentPage;
+
+  if (page === 'landing') { app.innerHTML = renderLanding(); }
+  else if (page === 'auth') { app.innerHTML = renderAuth(); }
+  else if (page === 'onboarding') { app.innerHTML = renderOnboarding(); }
+  else {
+    app.innerHTML = renderDashboardLayout(page);
+  }
+
+  lucide.createIcons({ attrs: { class: '' } });
+
+  // Post-render hooks
+  requestAnimationFrame(() => {
+    if (page === 'overview') initOverviewCharts();
+    if (page === 'analytics') initAnalyticsCharts();
+    if (page === 'performance') initPerformanceCharts();
+    if (page === 'charts') initChartBuilder();
+    // Sparklines
+    $$('[data-sparkline]').forEach(el => {
+      const data = generateSparkline();
+      drawSparkline(el.id, data);
+    });
+    // Animate numbers
+    $$('[data-count]').forEach(el => {
+      animateCount(el, parseFloat(el.dataset.count));
+    });
+    // Intersection observer for lazy animations
+    initLazyAnimations();
+  });
+}
+
+function animateCount(el, target) {
+  const duration = 1500;
+  const start = performance.now();
+  const isFloat = target % 1 !== 0;
+  const tick = (now) => {
+    const progress = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 4);
+    const current = target * eased;
+    el.textContent = isFloat ? current.toFixed(1) : fmt(Math.round(current));
+    if (progress < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function initLazyAnimations() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('animate-in');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  $$('.lazy-animate').forEach(el => observer.observe(el));
+}
+
+/*═══════════════════════════════════════════════
+  LANDING PAGE
+═══════════════════════════════════════════════*/
+function renderLanding() {
+  const particles = Array.from({ length: 30 }, (_, i) => {
+    const left = Math.random() * 100;
+    const delay = Math.random() * 10;
+    const dur = 8 + Math.random() * 12;
+    const size = 2 + Math.random() * 4;
+    return `<div class="particle" style="left:${left}%;bottom:-10px;width:${size}px;height:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;opacity:${0.1 + Math.random()*0.3}"></div>`;
+  }).join('');
+
+  return `<div class="landing-page">
+    <div class="landing-particles">${particles}</div>
+    <nav class="landing-nav">
+      <div class="landing-brand">Analytics <span>I</span></div>
+      <div class="landing-nav-links">
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#docs">Docs</a>
+        <button class="btn btn-ghost btn-sm" onclick="navigate('auth')">Sign In</button>
+        <button class="btn btn-primary btn-sm" onclick="navigate('auth')">Get Started Free</button>
+      </div>
+    </nav>
+    <section class="landing-hero">
+      <div class="landing-badge">
+        <i data-lucide="zap" style="width:14px;height:14px"></i>
+        Now in Public Beta — v1.0
+      </div>
+      <h1>Web Analytics<br>That <span class="yellow">Actually</span> Matters</h1>
+      <p>Drop-in tracking snippet. Real-time analytics. Core Web Vitals. Lead intelligence. Premium glassmorphism dashboard. All in one platform built by Re-EL.</p>
+      <div class="landing-cta-row">
+        <button class="btn btn-primary" onclick="navigate('auth')" style="padding:16px 40px;font-size:1rem">
+          <i data-lucide="rocket" style="width:18px;height:18px"></i>
+          Start Free — No Credit Card
+        </button>
+        <button class="btn btn-secondary" onclick="navigate('auth')">
+          <i data-lucide="play" style="width:16px;height:16px"></i>
+          Live Demo
+        </button>
+      </div>
+    </section>
+    <section class="landing-stats">
+      <div class="landing-stat animate-in stagger-1">
+        <div class="landing-stat-value" data-count="847293">0</div>
+        <div class="landing-stat-label">Events Tracked Today</div>
+      </div>
+      <div class="landing-stat animate-in stagger-2">
+        <div class="landing-stat-value" data-count="2847">0</div>
+        <div class="landing-stat-label">Active Properties</div>
+      </div>
+      <div class="landing-stat animate-in stagger-3">
+        <div class="landing-stat-value">< 8 KB</div>
+        <div class="landing-stat-label">Snippet Size (gzip)</div>
+      </div>
+      <div class="landing-stat animate-in stagger-4">
+        <div class="landing-stat-value">99.9%</div>
+        <div class="landing-stat-label">Uptime SLA</div>
+      </div>
+    </section>
+    <section class="landing-features" id="features">
+      ${[
+        { icon: 'activity', title: 'Real-Time Analytics', desc: 'Pageviews, sessions, bounce rate, device split, geography — all updated in real-time via WebSocket.' },
+        { icon: 'gauge', title: 'Core Web Vitals', desc: 'Monitor LCP, FID, CLS, TTFB, and FCP with colour-coded gauges and historical timeseries.' },
+        { icon: 'users', title: 'Lead Discovery', desc: 'Reverse-IP company identification. Know which companies are visiting your site before they fill a form.' },
+        { icon: 'bar-chart-3', title: 'Chart Builder & Export', desc: 'Build custom charts with any metric. Export as PNG, SVG, or PDF with optional branding.' },
+        { icon: 'shield-check', title: 'Privacy-First', desc: 'No cookies, no PII stored. GDPR-compliant by design. SHA-256 hashed fingerprints only.' },
+        { icon: 'code', title: 'One-Line Install', desc: 'Single <script> tag. No NPM, no build step, no server changes. Works with any framework.' },
+      ].map((f, i) => `
+        <div class="landing-feature-card lazy-animate stagger-${i+1}">
+          <div class="feature-icon"><i data-lucide="${f.icon}" style="width:24px;height:24px"></i></div>
+          <h3>${f.title}</h3>
+          <p>${f.desc}</p>
+        </div>
+      `).join('')}
+    </section>
+    <section style="text-align:center;padding:4rem 2rem">
+      <h2 style="font-family:var(--font-heading);font-weight:700;font-size:2rem;margin-bottom:1rem">Ready to see what's <span style="color:var(--primary-yellow)">really</span> happening?</h2>
+      <p style="color:var(--text-secondary);margin-bottom:2rem;font-size:1.1rem">Set up in under 60 seconds. Free forever for small sites.</p>
+      <button class="btn btn-primary" onclick="navigate('auth')" style="padding:16px 48px;font-size:1rem">
+        <i data-lucide="arrow-right" style="width:18px;height:18px"></i>
+        Get Started Free
+      </button>
+    </section>
+    <footer class="landing-footer">
+      <div class="landing-brand" style="font-size:1.1rem;margin-bottom:8px">Analytics <span>I</span></div>
+      <p>© 2025 Re-EL. All rights reserved. Built with precision.</p>
+    </footer>
+  </div>`;
+}
+
+/*═══════════════════════════════════════════════
+  AUTH PAGE
+═══════════════════════════════════════════════*/
+function renderAuth() {
+  return `<div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div style="font-family:var(--font-heading);font-weight:800;font-size:2rem;color:var(--primary-yellow);margin-bottom:4px">Analytics <span style="color:var(--text-primary)">I</span></div>
+        <p style="color:var(--text-secondary);font-size:0.85rem">Sign in to your dashboard</p>
+      </div>
+      <button class="oauth-btn" onclick="handleOAuth('google')">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+      <button class="oauth-btn" onclick="handleOAuth('github')">
+        <i data-lucide="github" style="width:18px;height:18px"></i>
+        Continue with GitHub
+      </button>
+      <div class="auth-divider">or</div>
+      <div class="input-group">
+        <label>Email Address</label>
+        <input type="email" class="input-field" id="auth-email" placeholder="you@company.com">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="handleMagicLink()">
+        <i data-lucide="mail" style="width:16px;height:16px"></i>
+        Send Magic Link
+      </button>
+      <p style="text-align:center;margin-top:1.5rem;font-size:0.8rem;color:var(--text-secondary)">
+        By continuing, you agree to our Terms of Service and Privacy Policy.
+      </p>
+      <div style="text-align:center;margin-top:1rem">
+        <button class="btn btn-ghost btn-sm" onclick="navigate('landing')" style="font-size:0.8rem">
+          <i data-lucide="arrow-left" style="width:14px;height:14px"></i> Back to home
+        </button>
+      </div>
+      <div style="text-align:center;margin-top:0.5rem">
+        <button class="btn btn-ghost btn-sm" onclick="handleDemoLogin()" style="font-size:0.8rem;color:var(--primary-yellow)">
+          <i data-lucide="play" style="width:14px;height:14px"></i> Enter Demo Mode
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function handleOAuth(provider) {
+  try {
+    const { error } = await sb.auth.signInWithOAuth({ provider });
+    if (error) showToast(error.message, 'error');
+  } catch (e) { showToast('OAuth failed. Try demo mode.', 'error'); }
+}
+
+async function handleMagicLink() {
+  const email = $('#auth-email')?.value;
+  if (!email) return showToast('Please enter your email', 'error');
+  try {
+    const { error } = await sb.auth.signInWithOtp({ email });
+    if (error) showToast(error.message, 'error');
+    else showToast('Magic link sent! Check your email.', 'success');
+  } catch (e) { showToast('Failed to send. Try demo mode.', 'error'); }
+}
+
+function handleDemoLogin() {
+  State.user = { email: 'demo@re-el.io', id: 'demo-user-001' };
+  State.selectedProperty = { id: 'demo-prop', domain: 'app.mysite.com', tracking_id: 'AI-DEMO1234' };
+  showToast('Welcome to Analytics I Demo!', 'success');
+  navigate('overview');
+}
+
+/*═══════════════════════════════════════════════
+  ONBOARDING
+═══════════════════════════════════════════════*/
+let onboardingStep = 1;
+function renderOnboarding() {
+  const steps = [
+    renderOnboardingStep1(),
+    renderOnboardingStep2(),
+    renderOnboardingStep3(),
+  ];
+  return `<div class="onboarding-page">
+    <div class="onboarding-card">
+      <div style="text-align:center;margin-bottom:1rem">
+        <span style="font-family:var(--font-heading);font-weight:800;font-size:1.4rem;color:var(--primary-yellow)">Analytics <span style="color:var(--text-primary)">I</span></span>
+      </div>
+      <div class="progress-steps">
+        ${[1,2,3].map((s, i) => `
+          <div class="progress-step">
+            <div class="step-dot ${onboardingStep > s ? 'done' : onboardingStep === s ? 'active' : ''}">${onboardingStep > s ? '✓' : s}</div>
+            ${i < 2 ? `<div class="step-line ${onboardingStep > s ? 'done' : ''}"></div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+      <div style="animation:fadeInUp 0.4s ease both">${steps[onboardingStep - 1]}</div>
+    </div>
+  </div>`;
+}
+
+function renderOnboardingStep1() {
+  return `<h2 style="font-family:var(--font-heading);font-weight:700;font-size:1.3rem;text-align:center;margin-bottom:0.5rem">Create Workspace</h2>
+    <p style="text-align:center;color:var(--text-secondary);font-size:0.85rem;margin-bottom:2rem">Your workspace holds all your properties and team members.</p>
+    <div class="input-group">
+      <label>Workspace Name</label>
+      <input type="text" class="input-field" id="ws-name" placeholder="My Company">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="nextOnboarding()">
+      Continue <i data-lucide="arrow-right" style="width:16px;height:16px"></i>
+    </button>`;
+}
+function renderOnboardingStep2() {
+  return `<h2 style="font-family:var(--font-heading);font-weight:700;font-size:1.3rem;text-align:center;margin-bottom:0.5rem">Add Your Property</h2>
+    <p style="text-align:center;color:var(--text-secondary);font-size:0.85rem;margin-bottom:2rem">Enter the domain or subdomain you want to track.</p>
+    <div class="input-group">
+      <label>Domain</label>
+      <input type="text" class="input-field" id="prop-domain" placeholder="app.mysite.com">
+    </div>
+    <div class="input-group">
+      <label>Friendly Name (optional)</label>
+      <input type="text" class="input-field" id="prop-name" placeholder="My App">
+    </div>
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-ghost" style="flex:1;justify-content:center" onclick="prevOnboarding()">
+        <i data-lucide="arrow-left" style="width:16px;height:16px"></i> Back
+      </button>
+      <button class="btn btn-primary" style="flex:2;justify-content:center" onclick="nextOnboarding()">
+        Generate Tracking ID <i data-lucide="arrow-right" style="width:16px;height:16px"></i>
+      </button>
+    </div>`;
+}
+function renderOnboardingStep3() {
+  const tid = 'AI-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+  return `<h2 style="font-family:var(--font-heading);font-weight:700;font-size:1.3rem;text-align:center;margin-bottom:0.5rem">Install Snippet</h2>
+    <p style="text-align:center;color:var(--text-secondary);font-size:0.85rem;margin-bottom:2rem">Add this code to the &lt;head&gt; of your HTML.</p>
+    <div class="snippet-block">
+      <button class="snippet-copy-btn" onclick="copySnippet(this)"><i data-lucide="copy" style="width:12px;height:12px"></i> Copy</button>
+      <code>&lt;script
+  src="https://cdn.re-el.io/analytics-i/v1/analytics-i.js"
+  data-property-id="${tid}"
+  data-endpoint="https://api.re-el.io/analytics/v1/collect"
+  data-consent="granted"
+  async
+&gt;&lt;/script&gt;</code>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:1.5rem">
+      <button class="btn btn-ghost" style="flex:1;justify-content:center" onclick="prevOnboarding()">
+        <i data-lucide="arrow-left" style="width:16px;height:16px"></i> Back
+      </button>
+      <button class="btn btn-primary" style="flex:2;justify-content:center" onclick="finishOnboarding()">
+        <i data-lucide="check-circle" style="width:16px;height:16px"></i> Verify & Launch
+      </button>
+    </div>`;
+}
+
+function nextOnboarding() {
+  if (onboardingStep < 3) { onboardingStep++; render(); }
+}
+function prevOnboarding() {
+  if (onboardingStep > 1) { onboardingStep--; render(); }
+}
+function finishOnboarding() {
+  State.selectedProperty = { id: 'new-prop', domain: 'app.mysite.com', tracking_id: 'AI-NEW12345' };
+  showToast('🎉 Property created! Welcome to Analytics I.', 'success');
+  navigate('overview');
+}
+function copySnippet(btn) {
+  const code = btn.parentElement.querySelector('code').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.innerHTML = '<i data-lucide="check" style="width:12px;height:12px"></i> Copied!';
+    lucide.createIcons();
+    showToast('Snippet copied to clipboard!', 'success');
+    setTimeout(() => { btn.innerHTML = '<i data-lucide="copy" style="width:12px;height:12px"></i> Copy'; lucide.createIcons(); }, 2000);
+  });
+}
+
+/*═══════════════════════════════════════════════
+  DASHBOARD LAYOUT
+═══════════════════════════════════════════════*/
+function renderDashboardLayout(page) {
+  const navItems = [
+    { id: 'overview', icon: 'layout-dashboard', label: 'Overview' },
+    { id: 'analytics', icon: 'bar-chart-3', label: 'Analytics' },
+    { id: 'performance', icon: 'gauge', label: 'Performance' },
+    { id: 'leads', icon: 'users', label: 'Leads', badge: '3' },
+    { id: 'charts', icon: 'line-chart', label: 'Chart Builder' },
+    { id: 'settings', icon: 'settings', label: 'Settings' },
+  ];
+  const titles = { overview: 'Overview', analytics: 'Analytics', performance: 'Performance', leads: 'Leads', charts: 'Chart Builder', settings: 'Settings' };
+  const col = State.sidebarCollapsed;
+
+  return `<div class="app-layout">
+    <aside class="sidebar ${col ? 'collapsed' : ''}" id="sidebar">
+      <div class="sidebar-header">
+        <div style="width:28px;height:28px;background:var(--primary-yellow);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i data-lucide="activity" style="width:16px;height:16px;color:var(--primary-navy)"></i>
+        </div>
+        <span class="sidebar-logo sidebar-logo-text">Analytics <span>I</span></span>
+      </div>
+      <nav class="sidebar-nav">
+        ${navItems.map(n => `
+          <a class="sidebar-nav-item ${page === n.id ? 'active' : ''}" onclick="navigate('${n.id}')">
+            <i data-lucide="${n.icon}" style="width:20px;height:20px"></i>
+            <span class="nav-text">${n.label}</span>
+            ${n.badge ? `<span class="nav-badge">${n.badge}</span>` : ''}
+          </a>
+        `).join('')}
+      </nav>
+      <div class="sidebar-footer">
+        <button class="sidebar-toggle" onclick="toggleSidebar()">
+          <i data-lucide="${col ? 'panel-right-open' : 'panel-left-close'}" style="width:18px;height:18px"></i>
+          <span class="nav-text">${col ? '' : 'Collapse'}</span>
+        </button>
+      </div>
+    </aside>
+    <div class="main-content" style="${col ? 'margin-left:var(--sidebar-collapsed)' : ''}">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="topbar-title">${titles[page] || 'Dashboard'}</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="property-selector" onclick="showToast('Property switcher — coming in production','info')">
+            <div class="property-dot"></div>
+            <span>${State.selectedProperty?.domain || 'app.mysite.com'}</span>
+            <i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-secondary)"></i>
+          </div>
+          <button class="btn-icon" onclick="showToast('Notifications panel','info')">
+            <i data-lucide="bell" style="width:18px;height:18px"></i>
+          </button>
+          <button class="btn-icon" onclick="navigate('landing');State.user=null" title="Sign Out">
+            <i data-lucide="log-out" style="width:18px;height:18px"></i>
+          </button>
+        </div>
+      </header>
+      <div class="page-container page-enter" id="page-content">
+        ${renderPage(page)}
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleSidebar() {
+  State.sidebarCollapsed = !State.sidebarCollapsed;
+  render();
+}
+
+function renderPage(page) {
+  switch(page) {
+    case 'overview': return renderOverview();
+    case 'analytics': return renderAnalytics();
+    case 'performance': return renderPerformance();
+    case 'leads': return renderLeads();
+    case 'charts': return renderChartBuilder();
+    case 'settings': return renderSettings();
+    default: return renderOverview();
+  }
+}
+
+/*═══════════════════════════════════════════════
+  DATE RANGE PICKER
+═══════════════════════════════════════════════*/
+function renderDatePicker() {
+  const ranges = ['24h', '7d', '30d', '90d', 'Custom'];
+  return `<div class="date-picker-bar">
+    ${ranges.map(r => `<button class="date-btn ${State.dateRange === r ? 'active' : ''}" onclick="State.dateRange='${r}';render()">${r}</button>`).join('')}
+  </div>`;
+}
+
+/*═══════════════════════════════════════════════
+  OVERVIEW PAGE
+═══════════════════════════════════════════════*/
+function renderOverview() {
+  return `
+    ${renderDatePicker()}
+    <div class="kpi-grid">
+      ${renderMetricCard('eye', 'Pageviews', DEMO.pageviews, DEMO.pvDelta, 'spark-pv')}
+      ${renderMetricCard('users', 'Unique Visitors', DEMO.visitors, DEMO.visDelta, 'spark-vis')}
+      ${renderMetricCard('layers', 'Sessions', DEMO.sessions, DEMO.sesDelta, 'spark-ses')}
+      ${renderMetricCard('clock', 'Avg. Duration', fmtDuration(DEMO.avgDuration), DEMO.durDelta, null, true)}
+      ${renderMetricCard('log-out', 'Bounce Rate', DEMO.bounceRate + '%', DEMO.bounceDelta, null, true)}
+      <div class="metric-card realtime-card animate-in stagger-6">
+        <div class="metric-card-header">
+          <div class="metric-card-icon" style="background:rgba(52,199,89,0.1)">
+            <i data-lucide="radio" style="width:20px;height:20px;color:var(--ios-green)"></i>
+          </div>
+          <span style="font-size:0.7rem;font-weight:600;color:var(--ios-green);text-transform:uppercase;letter-spacing:1px">LIVE</span>
+        </div>
+        <div class="metric-card-value" style="color:var(--ios-green)" data-count="${DEMO.activeNow}">0</div>
+        <div class="metric-card-label"><span class="realtime-dot"></span>Active Right Now</div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-container animate-in stagger-3">
+        <div class="chart-header">
+          <div class="chart-title"><i data-lucide="trending-up" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Pageviews Over Time</div>
+          <button class="btn btn-ghost btn-sm" onclick="showToast('Chart expanded','info')"><i data-lucide="maximize-2" style="width:14px;height:14px"></i></button>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="overview-line"></canvas></div>
+      </div>
+      <div class="chart-container animate-in stagger-4">
+        <div class="chart-header">
+          <div class="chart-title"><i data-lucide="monitor-smartphone" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Device Breakdown</div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="overview-donut"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-container animate-in stagger-5" style="margin-top:1.5rem">
+      <div class="chart-header">
+        <div class="chart-title"><i data-lucide="file-text" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Top Pages</div>
+      </div>
+      ${renderTopPagesTable(DEMO.topPages.slice(0, 5))}
+    </div>`;
+}
+
+function renderMetricCard(icon, label, value, delta, sparkId, isText = false) {
+  const up = delta >= 0;
+  return `<div class="metric-card animate-in stagger-${Math.ceil(Math.random()*5)}">
+    <div class="metric-card-header">
+      <div class="metric-card-icon"><i data-lucide="${icon}" style="width:20px;height:20px"></i></div>
+      <div class="metric-card-delta ${up ? 'up' : 'down'}">
+        <i data-lucide="${up ? 'trending-up' : 'trending-down'}" style="width:12px;height:12px"></i>
+        ${fmtPct(delta)}
+      </div>
+    </div>
+    <div class="metric-card-value" ${isText ? '' : `data-count="${typeof value === 'number' ? value : 0}"`}>${isText ? value : '0'}</div>
+    <div class="metric-card-label">${label}</div>
+    ${sparkId ? `<div class="metric-sparkline"><canvas id="${sparkId}" data-sparkline style="width:100%;height:40px"></canvas></div>` : ''}
+  </div>`;
+}
+
+function initOverviewCharts() {
+  const ts = generateTimeseriesData(30, 28000);
+  createLineChart('overview-line', ts.labels, ts.data, 'Pageviews');
+  createDoughnutChart('overview-donut',
+    DEMO.devices.map(d => d.type),
+    DEMO.devices.map(d => d.pct),
+    ['#FFD700', '#0A84FF', '#34C759']
+  );
+}
+
+/*═══════════════════════════════════════════════
+  ANALYTICS PAGE
+═══════════════════════════════════════════════*/
+function renderAnalytics() {
+  return `
+    ${renderDatePicker()}
+    <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+      ${renderMetricCard('eye', 'Pageviews', DEMO.pageviews, DEMO.pvDelta, null, false)}
+      ${renderMetricCard('users', 'Visitors', DEMO.visitors, DEMO.visDelta, null, false)}
+      ${renderMetricCard('layers', 'Sessions', DEMO.sessions, DEMO.sesDelta, null, false)}
+      ${renderMetricCard('log-out', 'Bounce Rate', DEMO.bounceRate + '%', DEMO.bounceDelta, null, true)}
+    </div>
+
+    <!-- Pageviews Timeseries -->
+    <div class="chart-container animate-in stagger-2" style="margin-bottom:1.5rem">
+      <div class="chart-header">
+        <div class="chart-title"><i data-lucide="trending-up" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Pageviews Timeseries</div>
+        <button class="btn btn-ghost btn-sm"><i data-lucide="download" style="width:14px;height:14px"></i> Export</button>
+      </div>
+      <div class="chart-canvas-wrap" style="height:320px"><canvas id="analytics-line"></canvas></div>
+    </div>
+
+    <div class="chart-grid">
+      <!-- Top Pages -->
+      <div class="chart-container animate-in stagger-3">
+        <div class="chart-header">
+          <div class="chart-title"><i data-lucide="file-text" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Top Pages</div>
+        </div>
+        ${renderTopPagesTable(DEMO.topPages)}
+      </div>
+      <!-- Referrers -->
+      <div class="chart-container animate-in stagger-4">
+        <div class="chart-header">
+          <div class="chart-title"><i data-lucide="external-link" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Top Referrers</div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="analytics-referrers"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Geo + Device Row -->
+    <div class="geo-section" style="margin-top:1.5rem">
+      <div class="geo-map-container animate-in stagger-5">
+        <div style="text-align:center;width:100%">
+          <div class="chart-header">
+            <div class="chart-title"><i data-lucide="globe" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Geographic Distribution</div>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="analytics-geo-bar"></canvas></div>
+        </div>
+      </div>
+      <div class="geo-list animate-in stagger-6">
+        <div class="chart-title" style="margin-bottom:1rem"><i data-lucide="map-pin" style="width:14px;height:14px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Top Countries</div>
+        ${DEMO.countries.map(c => `
+          <div class="geo-item">
+            <div class="geo-item-left">
+              <span class="geo-flag">${c.code}</span>
+              <span class="geo-country">${c.name}</span>
+            </div>
+            <span class="geo-count">${fmt(c.count)}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="chart-grid" style="margin-top:1.5rem">
+      <!-- Device Split -->
+      <div class="chart-container animate-in stagger-5">
+        <div class="chart-header">
+          <div class="chart-title"><i data-lucide="monitor-smartphone" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Devices</div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="analytics-devices"></canvas></div>
+      </div>
+      <!-- Browsers -->
+      <div class="chart-container animate-in stagger-6">
+        <div class="chart-header">
+          <div class="chart-title"><i data-lucide="chrome" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Browsers</div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="analytics-browsers"></canvas></div>
+      </div>
+    </div>
+
+    <!-- UTM Breakdown -->
+    <div class="chart-container animate-in stagger-7" style="margin-top:1.5rem">
+      <div class="chart-header">
+        <div class="chart-title"><i data-lucide="megaphone" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>UTM Campaign Breakdown</div>
+      </div>
+      <div class="chart-canvas-wrap"><canvas id="analytics-utm"></canvas></div>
+    </div>`;
+}
+
+function initAnalyticsCharts() {
+  const ts = generateTimeseriesData(30, 28000);
+  createLineChart('analytics-line', ts.labels, ts.data, 'Pageviews');
+  createBarChart('analytics-referrers',
+    DEMO.referrers.map(r => r.source),
+    DEMO.referrers.map(r => r.count),
+    'Visits', '#0A84FF', true
+  );
+  createBarChart('analytics-geo-bar',
+    DEMO.countries.slice(0,7).map(c => c.name),
+    DEMO.countries.slice(0,7).map(c => c.count),
+    'Visitors', '#FFD700', false
+  );
+  createDoughnutChart('analytics-devices',
+    DEMO.devices.map(d => d.type),
+    DEMO.devices.map(d => d.pct),
+    ['#FFD700', '#0A84FF', '#34C759']
+  );
+  createBarChart('analytics-browsers',
+    DEMO.browsers.map(b => b.name),
+    DEMO.browsers.map(b => b.pct),
+    '%', '#0A84FF', true
+  );
+  createBarChart('analytics-utm',
+    DEMO.utm.map(u => `${u.source} / ${u.medium}`),
+    DEMO.utm.map(u => u.count),
+    'Visits', '#FFD700', false
+  );
+}
+
+function renderTopPagesTable(pages) {
+  const maxViews = Math.max(...pages.map(p => p.views));
+  return `<div class="data-table-wrap" style="border:none;background:none;backdrop-filter:none">
+    <table class="data-table">
+      <thead><tr><th>Page</th><th>Views</th><th>Uniques</th><th>%</th><th></th></tr></thead>
+      <tbody>${pages.map(p => `
+        <tr>
+          <td style="font-weight:500;max-width:200px;overflow:hidden;text-overflow:ellipsis">${p.path}</td>
+          <td style="font-weight:700">${fmt(p.views)}</td>
+          <td>${fmt(p.uniques)}</td>
+          <td>${p.pct}%</td>
+          <td><div class="table-bar"><div class="table-bar-fill" style="width:${(p.views/maxViews*100).toFixed(0)}%"></div></div></td>
+        </tr>
+      `).join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+/*═══════════════════════════════════════════════
+  PERFORMANCE PAGE
+═══════════════════════════════════════════════*/
+function renderPerformance() {
+  const v = DEMO.vitals;
+  const vitalsList = [
+    { key: 'LCP', ...v.lcp, max: 5000, desc: 'Largest Contentful Paint' },
+    { key: 'FID', ...v.fid, max: 400, desc: 'First Input Delay' },
+    { key: 'CLS', ...v.cls, max: 0.5, desc: 'Cumulative Layout Shift' },
+    { key: 'TTFB', ...v.ttfb, max: 2500, desc: 'Time to First Byte' },
+    { key: 'FCP', ...v.fcp, max: 4000, desc: 'First Contentful Paint' },
+  ];
+
+  // Calculate overall score
+  const scores = vitalsList.map(vi => vi.rating === 'good' ? 100 : vi.rating === 'mid' ? 60 : 30);
+  const overall = Math.round(scores.reduce((a,b) => a+b, 0) / scores.length);
+
+  return `
+    ${renderDatePicker()}
+    <!-- Overall Score -->
+    <div class="glass-card animate-in" style="text-align:center;margin-bottom:2rem;padding:2.5rem">
+      <div style="display:inline-block;position:relative">
+        ${createGaugeSVG(overall, 100, '', '', overall >= 80 ? 'good' : overall >= 50 ? 'mid' : 'poor')}
+      </div>
+      <h2 style="font-family:var(--font-heading);font-weight:700;font-size:1.5rem;margin-top:1rem">Performance Score: <span style="color:var(--ios-green)">${overall}</span>/100</h2>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.5rem">Based on real user Core Web Vitals data from the last ${State.dateRange}</p>
+    </div>
+
+    <!-- Vitals Gauges -->
+    <div class="vitals-grid">
+      ${vitalsList.map((vi, i) => `
+        <div class="vital-gauge-card animate-in stagger-${i+1}">
+          ${createGaugeSVG(vi.value, vi.max, vi.key, vi.unit || '', vi.rating)}
+          <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:6px">${vi.desc}</p>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- Vitals Timeseries -->
+    <div class="chart-grid">
+      ${vitalsList.map((vi, i) => `
+        <div class="chart-container animate-in stagger-${i+2}">
+          <div class="chart-header">
+            <div class="chart-title">${vi.key} Over Time</div>
+            <span class="vital-rating vital-${vi.rating}" style="font-size:0.65rem">${vi.rating}</span>
+          </div>
+          <div class="chart-canvas-wrap" style="height:200px"><canvas id="vital-${vi.key.toLowerCase()}"></canvas></div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- Thresholds Reference -->
+    <div class="glass-card animate-in stagger-8" style="margin-top:1.5rem">
+      <div class="chart-title" style="margin-bottom:1rem"><i data-lucide="info" style="width:14px;height:14px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Core Web Vitals Thresholds</div>
+      <div class="data-table-wrap" style="border:none;background:none;backdrop-filter:none">
+        <table class="data-table">
+          <thead><tr><th>Metric</th><th style="color:var(--ios-green)">Good</th><th style="color:var(--primary-yellow)">Needs Improvement</th><th style="color:var(--accent-red)">Poor</th></tr></thead>
+          <tbody>
+            <tr><td>LCP</td><td>< 2500 ms</td><td>2500–4000 ms</td><td>&gt; 4000 ms</td></tr>
+            <tr><td>FID</td><td>< 100 ms</td><td>100–300 ms</td><td>&gt; 300 ms</td></tr>
+            <tr><td>CLS</td><td>< 0.1</td><td>0.1–0.25</td><td>&gt; 0.25</td></tr>
+            <tr><td>TTFB</td><td>< 800 ms</td><td>800–1800 ms</td><td>&gt; 1800 ms</td></tr>
+            <tr><td>FCP</td><td>< 1800 ms</td><td>1800–3000 ms</td><td>&gt; 3000 ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function initPerformanceCharts() {
+  const vitals = ['lcp', 'fid', 'cls', 'ttfb', 'fcp'];
+  const bases = { lcp: 1850, fid: 45, cls: 0.08, ttfb: 420, fcp: 1200 };
+  const colors = { lcp: '#34C759', fid: '#34C759', cls: '#34C759', ttfb: '#34C759', fcp: '#34C759' };
+  vitals.forEach(v => {
+    const ts = generateTimeseriesData(30, bases[v]);
+    const data = v === 'cls' ? ts.data.map(d => Math.max(0, d / 20000)) : ts.data;
+    createLineChart(`vital-${v}`, ts.labels, data, v.toUpperCase(), colors[v]);
+  });
+}
+
+/*═══════════════════════════════════════════════
+  LEADS PAGE
+═══════════════════════════════════════════════*/
+function renderLeads() {
+  return `
+    ${renderDatePicker()}
+    <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:2rem">
+      ${renderMetricCard('building-2', 'Companies Found', DEMO.leads.length, 15.3, null, false)}
+      ${renderMetricCard('eye', 'Total Lead Views', DEMO.leads.reduce((a, l) => a + l.visits, 0), 8.2, null, false)}
+      ${renderMetricCard('globe', 'Countries', 5, 0, null, false)}
+    </div>
+
+    <!-- Filters -->
+    <div style="display:flex;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap" class="animate-in stagger-2">
+      <div class="input-group" style="margin:0;flex:1;min-width:200px">
+        <input type="text" class="input-field" placeholder="Search companies..." style="padding:10px 14px" id="lead-search" oninput="filterLeads()">
+      </div>
+      <button class="btn btn-ghost btn-sm"><i data-lucide="filter" style="width:14px;height:14px"></i> Filters</button>
+      <button class="btn btn-primary btn-sm" onclick="exportLeads('csv')"><i data-lucide="download" style="width:14px;height:14px"></i> Export CSV</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportLeads('json')"><i data-lucide="file-json" style="width:14px;height:14px"></i> JSON</button>
+    </div>
+
+    <!-- Leads Table -->
+    <div class="data-table-wrap animate-in stagger-3" id="leads-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th><input type="checkbox" onclick="toggleAllLeads(this)"></th>
+            <th>Organization</th>
+            <th>Country</th>
+            <th>City</th>
+            <th>First Seen</th>
+            <th>Last Seen</th>
+            <th>Visits</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="leads-tbody">
+          ${DEMO.leads.map((l, i) => `
+            <tr class="animate-in stagger-${i+1}" style="cursor:pointer" onclick="openLeadDrawer(${i})">
+              <td onclick="event.stopPropagation()"><input type="checkbox" class="lead-checkbox"></td>
+              <td style="font-weight:600">${l.org}</td>
+              <td>${l.country}</td>
+              <td>${l.city}</td>
+              <td style="color:var(--text-secondary)">${l.first}</td>
+              <td style="color:var(--text-secondary)">${l.last}</td>
+              <td><span style="background:rgba(255,215,0,0.15);color:var(--primary-yellow);padding:4px 10px;border-radius:50px;font-weight:700;font-size:0.8rem">${l.visits}</span></td>
+              <td><button class="btn-icon btn-sm" style="width:30px;height:30px"><i data-lucide="chevron-right" style="width:14px;height:14px"></i></button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="text-align:center;padding:2rem;color:var(--text-secondary);font-size:0.85rem" class="animate-in stagger-8">
+      <i data-lucide="info" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:4px"></i>
+      Lead data resolves once visitors from corporate IPs are detected (24–48h)
+    </div>`;
+}
+
+function openLeadDrawer(index) {
+  const lead = DEMO.leads[index];
+  openDrawer(`${lead.org}`, `
+    <div style="margin-bottom:2rem">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:1.5rem">
+        <div style="width:48px;height:48px;background:rgba(255,215,0,0.1);border-radius:14px;display:flex;align-items:center;justify-content:center">
+          <i data-lucide="building-2" style="width:24px;height:24px;color:var(--primary-yellow)"></i>
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:1.1rem">${lead.org}</div>
+          <div style="color:var(--text-secondary);font-size:0.85rem">${lead.country} ${lead.city}</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2rem">
+        <div class="glass-card" style="padding:1rem;text-align:center">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--primary-yellow)">${lead.visits}</div>
+          <div style="font-size:0.75rem;color:var(--text-secondary)">Total Visits</div>
+        </div>
+        <div class="glass-card" style="padding:1rem;text-align:center">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--ios-blue)">${lead.pages.length}</div>
+          <div style="font-size:0.75rem;color:var(--text-secondary)">Pages Viewed</div>
+        </div>
+      </div>
+      <div style="margin-bottom:1.5rem">
+        <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:8px">Activity</div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06)">
+          <span style="color:var(--text-secondary);font-size:0.85rem">First Seen</span>
+          <span style="font-weight:600;font-size:0.85rem">${lead.first}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06)">
+          <span style="color:var(--text-secondary);font-size:0.85rem">Last Seen</span>
+          <span style="font-weight:600;font-size:0.85rem">${lead.last}</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:8px">Pages Viewed</div>
+        ${lead.pages.map(p => `
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+            <i data-lucide="file-text" style="width:14px;height:14px;color:var(--text-secondary)"></i>
+            <span style="font-size:0.85rem">${p}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <button class="btn btn-primary btn-sm" style="width:100%;justify-content:center" onclick="showToast('Lead exported!','success')">
+      <i data-lucide="download" style="width:14px;height:14px"></i> Export Lead Data
+    </button>`);
+}
+
+function filterLeads() {
+  const q = ($('#lead-search')?.value || '').toLowerCase();
+  $$('#leads-tbody tr').forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+function toggleAllLeads(cb) {
+  $$('.lead-checkbox').forEach(c => c.checked = cb.checked);
+}
+
+function exportLeads(format) {
+  const data = DEMO.leads;
+  if (format === 'csv') {
+    const csv = 'Organization,Country,City,First Seen,Last Seen,Visits\n' +
+      data.map(l => `${l.org},${l.city},${l.city},${l.first},${l.last},${l.visits}`).join('\n');
+    downloadFile(csv, 'leads.csv', 'text/csv');
+  } else {
+    downloadFile(JSON.stringify(data, null, 2), 'leads.json', 'application/json');
+  }
+  showToast(`Leads exported as ${format.toUpperCase()}!`, 'success');
+}
+
+function downloadFile(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/*═══════════════════════════════════════════════
+  CHART BUILDER PAGE
+═══════════════════════════════════════════════*/
+let builderConfig = { metric: 'pageviews', chartType: 'line', groupBy: 'day' };
+
+function renderChartBuilder() {
+  return `
+    <div class="builder-layout">
+      <div class="builder-config animate-in stagger-1">
+        <h3 style="font-family:var(--font-heading);font-weight:700;font-size:1rem;margin-bottom:1.5rem">
+          <i data-lucide="sliders-horizontal" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>
+          Configuration
+        </h3>
+
+        <div class="config-section">
+          <div class="config-section-title">Chart Type</div>
+          <div class="chart-type-grid">
+            ${['line', 'bar', 'doughnut', 'area'].map(t => `
+              <button class="chart-type-btn ${builderConfig.chartType === t ? 'active' : ''}"
+                onclick="builderConfig.chartType='${t}';updateBuilderChart()">
+                <i data-lucide="${t === 'line' ? 'trending-up' : t === 'bar' ? 'bar-chart-3' : t === 'doughnut' ? 'pie-chart' : 'area-chart'}" style="width:20px;height:20px"></i>
+                ${t.charAt(0).toUpperCase() + t.slice(1)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="config-section">
+          <div class="config-section-title">Metric</div>
+          <select class="input-field" onchange="builderConfig.metric=this.value;updateBuilderChart()" style="padding:10px 14px">
+            <option value="pageviews">Pageviews</option>
+            <option value="visitors">Unique Visitors</option>
+            <option value="sessions">Sessions</option>
+            <option value="bounce">Bounce Rate</option>
+            <option value="duration">Avg. Duration</option>
+          </select>
+        </div>
+
+        <div class="config-section">
+          <div class="config-section-title">Group By</div>
+          <select class="input-field" onchange="builderConfig.groupBy=this.value;updateBuilderChart()" style="padding:10px 14px">
+            <option value="hour">Hour</option>
+            <option value="day" selected>Day</option>
+            <option value="week">Week</option>
+            <option value="month">Month</option>
+          </select>
+        </div>
+
+        <div class="config-section">
+          <div class="config-section-title">Date Range</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${['7d','30d','90d'].map(r => `
+              <button class="date-btn ${State.dateRange === r ? 'active' : ''}" onclick="State.dateRange='${r}';updateBuilderChart()">${r}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="config-section" style="border-top:1px solid rgba(255,255,255,0.06);padding-top:1.5rem">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.85rem;color:var(--text-secondary)">
+            <input type="checkbox" checked style="accent-color:var(--primary-yellow)">
+            Show Re-EL Watermark
+          </label>
+        </div>
+      </div>
+
+      <div class="builder-preview animate-in stagger-2">
+        <div class="chart-header">
+          <div class="chart-title"><i data-lucide="eye" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>Live Preview</div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-ghost btn-sm" onclick="exportBuilderChart('png')"><i data-lucide="image" style="width:12px;height:12px"></i> PNG</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportBuilderChart('svg')"><i data-lucide="file-image" style="width:12px;height:12px"></i> SVG</button>
+            <button class="btn btn-primary btn-sm" onclick="exportBuilderChart('pdf')"><i data-lucide="file-text" style="width:12px;height:12px"></i> PDF</button>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap" style="height:360px"><canvas id="builder-chart"></canvas></div>
+        <div class="export-bar" style="margin-top:1rem;border-radius:var(--radius)">
+          <span style="font-size:0.8rem;color:var(--text-secondary)">
+            <i data-lucide="info" style="width:12px;height:12px;display:inline;vertical-align:middle"></i>
+            ${builderConfig.metric} · Grouped by ${builderConfig.groupBy} · Last ${State.dateRange}
+          </span>
+          <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="showToast('Chart saved!','success')">
+            <i data-lucide="save" style="width:14px;height:14px"></i> Save Chart
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Charts Grid -->
+    <div style="margin-top:2rem">
+      <h3 style="font-family:var(--font-heading);font-weight:700;font-size:1rem;margin-bottom:1rem">
+        <i data-lucide="folder" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:6px;color:var(--primary-yellow)"></i>
+        Saved Charts
+      </h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem">
+        ${['Weekly Pageviews', 'Device Breakdown', 'Campaign Performance'].map((name, i) => `
+          <div class="glass-card animate-in stagger-${i+1}" style="padding:1.25rem;cursor:pointer" onclick="showToast('Loading chart: ${name}','info')">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+              <span style="font-weight:600;font-size:0.9rem">${name}</span>
+              <button class="btn-icon" style="width:28px;height:28px"><i data-lucide="more-horizontal" style="width:14px;height:14px"></i></button>
+            </div>
+            <div class="skeleton-chart" style="height:100px"></div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+function initChartBuilder() { updateBuilderChart(); }
+
+function updateBuilderChart() {
+  const { metric, chartType, groupBy } = builderConfig;
+  const days = State.dateRange === '7d' ? 7 : State.dateRange === '90d' ? 90 : 30;
+  const bases = { pageviews: 28000, visitors: 8000, sessions: 10000, bounce: 35, duration: 180 };
+  const ts = generateTimeseriesData(days, bases[metric] || 5000);
+
+  if (chartType === 'doughnut') {
+    createDoughnutChart('builder-chart',
+      DEMO.devices.map(d => d.type),
+      DEMO.devices.map(d => d.pct),
+      ['#FFD700', '#0A84FF', '#34C759']
+    );
+  } else if (chartType === 'bar') {
+    createBarChart('builder-chart', ts.labels.filter((_, i) => i % 3 === 0), ts.data.filter((_, i) => i % 3 === 0), metric);
+  } else {
+    createLineChart('builder-chart', ts.labels, ts.data, metric);
+  }
+
+  lucide.createIcons({ attrs: { class: '' } });
+}
+
+function exportBuilderChart(format) {
+  const canvas = document.getElementById('builder-chart');
+  if (!canvas) return showToast('No chart to export', 'error');
+  if (format === 'png') {
+    const link = document.createElement('a');
+    link.download = `analytics-i-chart-${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Chart exported as PNG!', 'success');
+  } else if (format === 'svg') {
+    const link = document.createElement('a');
+    link.download = `analytics-i-chart-${Date.now()}.svg`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Chart exported!', 'success');
+  } else {
+    showToast('PDF export requires jsPDF — coming soon!', 'info');
+  }
+}
+
+/*═══════════════════════════════════════════════
+  SETTINGS PAGE
+═══════════════════════════════════════════════*/
+let settingsTab = 'properties';
+
+function renderSettings() {
+  const tabs = [
+    { id: 'properties', icon: 'globe', label: 'Properties' },
+    { id: 'team', icon: 'users', label: 'Team' },
+    { id: 'api', icon: 'key', label: 'API Keys' },
+    { id: 'snippet', icon: 'code', label: 'Snippet' },
+    { id: 'billing', icon: 'credit-card', label: 'Billing' },
+  ];
+
+  return `
+    <div class="settings-grid">
+      <nav class="settings-nav animate-in">
+        ${tabs.map(t => `
+          <div class="settings-nav-item ${settingsTab === t.id ? 'active' : ''}" onclick="settingsTab='${t.id}';render()">
+            <i data-lucide="${t.icon}" style="width:16px;height:16px;display:inline;vertical-align:middle;margin-right:8px"></i>
+            ${t.label}
+          </div>
+        `).join('')}
+      </nav>
+      <div class="settings-panel animate-in stagger-2">
+        ${renderSettingsPanel()}
+      </div>
+    </div>`;
+}
+
+function renderSettingsPanel() {
+  switch(settingsTab) {
+    case 'properties': return renderSettingsProperties();
+    case 'team': return renderSettingsTeam();
+    case 'api': return renderSettingsAPI();
+    case 'snippet': return renderSettingsSnippet();
+    case 'billing': return renderSettingsBilling();
+    default: return renderSettingsProperties();
+  }
+}
+
+function renderSettingsProperties() {
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem">
+      <h3 style="font-family:var(--font-heading);font-weight:700">Your Properties</h3>
+      <button class="btn btn-primary btn-sm" onclick="navigate('onboarding')">
+        <i data-lucide="plus" style="width:14px;height:14px"></i> Add Property
+      </button>
+    </div>
+    <div class="glass-card" style="padding:1.25rem;margin-bottom:1rem">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:600">${State.selectedProperty?.domain || 'app.mysite.com'}</div>
+          <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:4px">
+            <i data-lucide="hash" style="width:12px;height:12px;display:inline;vertical-align:middle"></i>
+            ${State.selectedProperty?.tracking_id || 'AI-DEMO1234'}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <span style="background:rgba(52,199,89,0.15);color:var(--ios-green);padding:4px 12px;border-radius:50px;font-size:0.75rem;font-weight:600">Active</span>
+          <button class="btn-icon btn-sm" style="width:32px;height:32px"><i data-lucide="settings" style="width:14px;height:14px"></i></button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderSettingsTeam() {
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem">
+      <h3 style="font-family:var(--font-heading);font-weight:700">Team Members</h3>
+      <button class="btn btn-primary btn-sm" onclick="showToast('Invite sent!','success')">
+        <i data-lucide="user-plus" style="width:14px;height:14px"></i> Invite
+      </button>
+    </div>
+    ${['demo@re-el.io (Admin)', 'teammate@re-el.io (Member)'].map(m => `
+      <div class="glass-card" style="padding:1rem;margin-bottom:0.75rem;display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:36px;height:36px;background:rgba(255,215,0,0.1);border-radius:50%;display:flex;align-items:center;justify-content:center">
+            <i data-lucide="user" style="width:16px;height:16px;color:var(--primary-yellow)"></i>
+          </div>
+          <span style="font-size:0.9rem">${m}</span>
+        </div>
+        <button class="btn-icon btn-sm" style="width:32px;height:32px"><i data-lucide="more-horizontal" style="width:14px;height:14px"></i></button>
+      </div>
+    `).join('')}`;
+}
+
+function renderSettingsAPI() {
+  return `
+    <h3 style="font-family:var(--font-heading);font-weight:700;margin-bottom:1.5rem">API Keys</h3>
+    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1.5rem">Use API keys to access the Analytics I data programmatically.</p>
+    <div class="glass-card" style="padding:1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-weight:600;font-size:0.9rem">Production Key</div>
+        <code style="font-size:0.8rem;color:var(--text-secondary)">ak_live_••••••••••••••••</code>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="showToast('Key copied!','success')"><i data-lucide="copy" style="width:12px;height:12px"></i></button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--accent-red)"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button>
+      </div>
+    </div>
+    <button class="btn btn-secondary btn-sm" onclick="showToast('New API key generated!','success')">
+      <i data-lucide="plus" style="width:14px;height:14px"></i> Generate New Key
+    </button>`;
+}
+
+function renderSettingsSnippet() {
+  const tid = State.selectedProperty?.tracking_id || 'AI-DEMO1234';
+  return `
+    <h3 style="font-family:var(--font-heading);font-weight:700;margin-bottom:1.5rem">Tracking Snippet</h3>
+    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1.5rem">Add this code to the &lt;head&gt; of every page you want to track.</p>
+    <div class="snippet-block">
+      <button class="snippet-copy-btn" onclick="copySnippet(this)"><i data-lucide="copy" style="width:12px;height:12px"></i> Copy</button>
+      <code>&lt;script
+  src="https://cdn.re-el.io/analytics-i/v1/analytics-i.js"
+  data-property-id="${tid}"
+  data-endpoint="https://api.re-el.io/analytics/v1/collect"
+  data-consent="granted"
+  async
+&gt;&lt;/script&gt;</code>
+    </div>
+    <div style="margin-top:1.5rem;display:flex;gap:12px">
+      <button class="btn btn-primary btn-sm" onclick="showToast('Verifying installation...','info')">
+        <i data-lucide="check-circle" style="width:14px;height:14px"></i> Verify Installation
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="showToast('Debug mode enabled','success')">
+        <i data-lucide="bug" style="width:14px;height:14px"></i> Debug Mode
+      </button>
+    </div>`;
+}
+
+function renderSettingsBilling() {
+  return `
+    <h3 style="font-family:var(--font-heading);font-weight:700;margin-bottom:1.5rem">Billing & Plan</h3>
+    <div class="glass-card" style="padding:1.5rem;margin-bottom:1.5rem;border:1px solid rgba(255,215,0,0.2)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <div>
+          <span style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--primary-yellow)">Current Plan</span>
+          <div style="font-family:var(--font-heading);font-weight:800;font-size:1.5rem;margin-top:4px">Free</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="showToast('Upgrade flow coming soon!','info')">
+          <i data-lucide="zap" style="width:14px;height:14px"></i> Upgrade to Pro
+        </button>
+      </div>
+      <div style="display:flex;gap:2rem">
+        <div>
+          <div style="font-size:0.75rem;color:var(--text-secondary)">Events Used</div>
+          <div style="font-weight:700;margin-top:4px">23,456 / 100,000</div>
+          <div class="table-bar" style="width:200px;margin-top:8px"><div class="table-bar-fill" style="width:23%"></div></div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem;color:var(--text-secondary)">Properties</div>
+          <div style="font-weight:700;margin-top:4px">1 / 3</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem">
+      ${[
+        { plan: 'Free', price: '$0', features: ['100K events/mo', '3 properties', '30-day retention', 'Community support'] },
+        { plan: 'Pro', price: '$29', features: ['10M events/mo', 'Unlimited properties', '13-month retention', 'Priority support', 'Chart exports', 'Lead discovery'], highlight: true },
+        { plan: 'Enterprise', price: 'Custom', features: ['Unlimited events', 'Custom retention', 'Dedicated support', 'White-label', 'SSO/SAML', 'DPA included'] },
+      ].map(p => `
+        <div class="glass-card" style="padding:1.5rem;${p.highlight ? 'border-color:rgba(255,215,0,0.3);' : ''}">
+          <div style="font-weight:700;margin-bottom:4px">${p.plan}</div>
+          <div style="font-family:var(--font-heading);font-weight:800;font-size:1.8rem;color:${p.highlight ? 'var(--primary-yellow)' : 'var(--text-primary)'};margin-bottom:1rem">${p.price}<span style="font-size:0.8rem;font-weight:400;color:var(--text-secondary)">${p.price !== 'Custom' ? '/mo' : ''}</span></div>
+          ${p.features.map(f => `
+            <div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:0.8rem;color:var(--text-secondary)">
+              <i data-lucide="check" style="width:12px;height:12px;color:var(--ios-green)"></i> ${f}
+            </div>
+          `).join('')}
+          <button class="btn ${p.highlight ? 'btn-primary' : 'btn-ghost'} btn-sm" style="width:100%;justify-content:center;margin-top:1rem" onclick="showToast('${p.plan} plan selected','info')">
+            ${p.highlight ? 'Upgrade Now' : p.plan === 'Enterprise' ? 'Contact Sales' : 'Current Plan'}
+          </button>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+/*═══════════════════════════════════════════════
+  AUTH STATE LISTENER
+═══════════════════════════════════════════════*/
+async function initApp() {
+  // Check Supabase auth
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) {
+      State.user = session.user;
+      State.selectedProperty = { domain: 'app.mysite.com', tracking_id: 'AI-LIVE0001' };
+      navigate('overview');
+      return;
+    }
+  } catch(e) {
+    console.log('Auth check failed, showing landing');
+  }
+
+  // Listen for auth changes
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' && session?.user) {
+      State.user = session.user;
+      State.selectedProperty = { domain: 'app.mysite.com', tracking_id: 'AI-LIVE0001' };
+      showToast('Welcome back!', 'success');
+      navigate('overview');
+    } else if (event === 'SIGNED_OUT') {
+      State.user = null;
+      navigate('landing');
+    }
+  });
+
+  navigate('landing');
+}
+
+/*═══════════════════════════════════════════════
+  BUTTON RIPPLE EFFECT
+═══════════════════════════════════════════════*/
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.btn');
+  if (btn) createRipple(e, btn);
+});
+
+/*═══════════════════════════════════════════════
+  BOOT
+═══════════════════════════════════════════════*/
+initApp();
+</script>
+</body>
+</html>
